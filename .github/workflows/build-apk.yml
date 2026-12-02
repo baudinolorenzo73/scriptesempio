@@ -18,18 +18,21 @@ concurrency:
   group: build-apk-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PYTHONFORANDROID_PREREQUISITES_INSTALL_INTERACTIVE: 0
+
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
     steps:
       - name: Scarica il codice
         uses: actions/checkout@v4
 
-      - name: Node 20
-        uses: actions/setup-node@v4
+      - name: Python 3.11
+        uses: actions/setup-python@v5
         with:
-          node-version: "20"
+          python-version: "3.11"
 
       - name: Java 17
         uses: actions/setup-java@v4
@@ -37,17 +40,29 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Cache Gradle
+      - name: Strumenti di sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip autoconf automake libtool libtool-bin libltdl-dev \
+            pkg-config zlib1g-dev libncurses-dev libffi-dev libssl-dev cmake build-essential ccache
+          sudo apt-get install -y libtinfo5 || true
+
+      - name: Buildozer e Cython
+        run: |
+          python -m pip install --upgrade pip
+          pip install buildozer==1.5.0 "cython==0.29.33" setuptools virtualenv
+
+      - name: Chiave della cache
+        # Dipende solo da librerie e processori: cambiare versione o titolo non la invalida
+        id: chiave
+        run: echo "k=$(grep -E '^(requirements|android\.archs|android\.ndk|p4a\.branch) *=' buildozer.spec | sha1sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache strumenti Android (SDK/NDK)
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('package.json') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      - name: Installa Capacitor
-        run: npm install --no-audit --no-fund
+          path: ~/.buildozer
+          key: buildozer-${{ runner.os }}-${{ steps.chiave.outputs.k }}
+          restore-keys: buildozer-${{ runner.os }}-
 
       - name: Chiave di firma stabile
         # Senza una chiave fissa ogni APK avrebbe una firma diversa e Android
@@ -70,31 +85,21 @@ jobs:
             git push || echo "ATTENZIONE: chiave non salvata nel repository, il prossimo APK avrà una firma diversa"
           fi
 
-      - name: Crea il progetto Android
-        run: npx cap add android
-
-      - name: Copia le pagine e i plugin nell'app
-        run: npx cap sync android
-
-      - name: Prepara nome, versione, permessi, icona e download
-        env:
-          RUN_NUMBER: ${{ github.run_number }}
-        run: node cap-prepara.js
-
       - name: Compila APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+        run: buildozer android debug
 
-      - name: Raccogli APK (nome come l'app)
+      - name: Nome del file APK (come l'app)
         run: |
-          mkdir -p bin
-          TITOLO=$(node -p "require('./app.json').titolo")
+          TITOLO=$(grep -E '^title *=' buildozer.spec | head -1 | sed -E 's/^title *= *//')
           REPO=$(printf '%s' "$TITOLO" | iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null | tr -c 'A-Za-z0-9._\n-' '_' | sed -E 's/_+/_/g; s/^_+//; s/_+$//')
           [ -n "$REPO" ] || REPO="${GITHUB_REPOSITORY#*/}"
-          VER=$(node -p "require('./app.json').versione")
-          cp android/app/build/outputs/apk/debug/app-debug.apk "bin/${REPO}-${VER}.apk"
+          VER=$(grep -E '^version *=' buildozer.spec | head -1 | sed -E 's/^version *= *//' | tr -d '[:space:]')
+          N=$(ls bin/*.apk | wc -l)
+          for f in bin/*.apk; do
+            ARCH=$(echo "$f" | grep -oE '(arm64-v8a|armeabi-v7a|x86_64|x86)' | head -1)
+            if [ "$N" -gt 1 ] && [ -n "$ARCH" ]; then NEW="bin/${REPO}-${VER}-${ARCH}.apk"; else NEW="bin/${REPO}-${VER}.apk"; fi
+            mv "$f" "$NEW"
+          done
           ls -l bin
 
       - name: Controllo del pacchetto APK

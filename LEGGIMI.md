@@ -1,24 +1,17 @@
-# LolloGpx V2.5.0
+# Script Esempio
 
-App Android generata con **Crea APK** (by Lollo ®2026) dall'app HTML `LolloGpx-v2.5.0.zip` (16 file), pagina di avvio `index.html`.
+App Android Kivy compilata con **Crea APK · modo Kivy** (by Lollo ®2026) dal file `script_esempio.py`.
+Il codice è compilato direttamente con Buildozer, senza console.
 
 ## Struttura
-- `www/` — la tua app HTML, intatta: viene messa dentro l'APK
-- `package.json`, `capacitor.config.json` — configurazione di Capacitor (la WebView che mostra le pagine)
-- `app.json` — versione, permessi e orientamento
-- `cap-prepara.js` — applica nome, versione, permessi e icona al progetto Android
-- `cap-download.js` — dentro l'APK trasforma i download della pagina in «Salva o condividi»
-- `cap-aggiorna.js` — dentro l'APK aggiunge il pulsante ⟳ che scarica e installa le versioni nuove (si spegne con `"aggiornamenti": false` in app.json)
+- il tuo codice, intatto, nella cartella principale (file di avvio: `script_esempio.py`)
+- `main.py` — è il punto di ingresso che Buildozer richiede (creato per lanciare il tuo file di avvio)
+- `buildozer.spec` — configurazione della compilazione
 - `.github/workflows/build-apk.yml` — compila l'APK su GitHub a ogni push
 - `firma/` — creata al primo giro: chiave che permette gli aggiornamenti. Non cancellarla.
 
 ## Come ottenere l'APK
-1. Carica tutti questi file in un repository GitHub (anche la cartella `.github`).
-2. Scheda **Actions** → attendi il pallino verde (prima volta 5–10 min).
-3. Sezione **Releases** → "APK build N" → scarica il file `.apk` e installalo.
+1. Scheda **Actions** → attendi il pallino verde (prima volta 20–40 min).
+2. Sezione **Releases** → scarica il file `.apk` e installalo.
 
-## Note
-- L'app gira su `https://localhost` dentro l'APK: usa percorsi relativi, non `file://`.
-- `localStorage` e IndexedDB funzionano e restano tra un aggiornamento e l'altro (stessa chiave di firma).
-
-Pacchetto: `org.lollo.lollogpx` · versione 1.2
+Pacchetto: `org.lollo.scriptesempio` · versione 1.3
