@@ -1,0 +1,10 @@
+{
+  "titolo": "LolloGpx PWA Alpha27 V4.0.27",
+  "versione": "1.4",
+  "orientamento": "portrait",
+  "permessi": [
+    "ACCESS_FINE_LOCATION",
+    "ACCESS_COARSE_LOCATION"
+  ],
+  "aggiornamenti": true
+}

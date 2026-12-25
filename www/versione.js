@@ -1,0 +1,3 @@
+window.LOLLO_GPX_VERSIONE='4.0.27';
+window.LOLLO_GPX_ETICHETTA='4.0.0-alpha.27';
+const VERSIONE='4.0.27';
